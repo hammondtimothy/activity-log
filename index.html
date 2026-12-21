@@ -136,6 +136,7 @@
         <input type="date" id="fDate">
       </div>
 
+      <div id="runningNotice" class="preview hidden"></div>
       <div id="timedBlock" class="hidden">
         <label for="fOn">Turned on</label>
         <input type="datetime-local" id="fOn">
@@ -259,7 +260,7 @@
     <div class="card">
       <button class="btn danger" id="wipeBtn" style="margin-top:0">Delete all entries</button>
     </div>
-    <p class="small" style="text-align:center">Activity Log v2.2</p>
+    <p class="small" style="text-align:center">Activity Log v2.3</p>
   </section>
 </main>
 
@@ -537,8 +538,10 @@
         <div class="small">Since ${fmtDT(e.on)}</div>
         <div class="big">${fmtDur(periodDays(e,nowStr))} · ${gbp(periodCost(e,nowStr))}</div>
         <div class="small">${round1(periodKwh(e,nowStr))} kWh so far at £${e.price}/kWh</div>
+        ${e.comment ? `<div class="li-comment" style="margin-top:6px">“${esc(e.comment)}”</div>` : ""}
         ${boostHtml}
         <button class="btn heat" data-turnoff="${e.id}">Turn off now</button>
+        <button class="btn secondary" data-editrun="${e.id}">Edit this period / add comment</button>
       </div>`;}).join("");
   }
 
@@ -768,7 +771,20 @@
     }
     return [bs, null];
   }
+  function updateRunningNotice(){
+    const act = $("fActivity").value;
+    const r = !editingId && isTimed(act) ? live().find(x=>x.activity===act && x.on && !x.off) : null;
+    $("runningNotice").classList.toggle("hidden", !r);
+    if(r) $("runningNotice").innerHTML = `<b>${esc(act)} is already on</b> (since ${fmtDT(r.on)}). To add a comment or boosts to it, edit that period:
+      <button class="btn small" type="button" data-editrunning="${r.id}" style="margin-top:8px;display:block">Edit the current ${esc(act)} period</button>
+      <div class="small" style="margin-top:6px">This form is only for logging a separate, finished period (with a turned-off time).</div>`;
+  }
+  $("runningNotice").addEventListener("click", ev=>{
+    const b = ev.target.closest("[data-editrunning]"); if(!b) return;
+    const e = data.entries.find(x=>x.id===b.dataset.editrunning); if(e) startEdit(e);
+  });
   function updatePreview(){
+    updateRunningNotice();
     if($("timedBlock").classList.contains("hidden")) return;
     const on = $("fOn").value, off = $("fOff").value;
     const kwh = parseFloat($("fKwh").value) || 0, price = parseFloat($("fPrice").value) || 0;
@@ -829,7 +845,7 @@
       if(off && off < on){ toast("Off time is before on time"); return; }
       if(!(kwh >= 0) || !(price >= 0)){ toast("Check kWh per day and price"); return; }
       const others = live().filter(x=>x.activity===activity && !x.off && x.id!==editingId);
-      if(!off && others.length){ toast(`${activity} already has a running period – turn that off first`); return; }
+      if(!off && others.length){ toast(`${activity} is already on – use "Edit the current ${activity} period" to change it`); return; }
       fields = { activity, date:on.slice(0,10), on, off: off || "", kwhPerDay:kwh, price, comment };
       if((actByName(activity)||{}).boost){
         const [bs, err] = checkBoosts(on, off);
@@ -853,6 +869,8 @@
   });
 
   $("runningBox").addEventListener("click", async ev=>{
+    const er = ev.target.closest("[data-editrun]");
+    if(er){ const e = data.entries.find(x=>x.id===er.dataset.editrun); if(e){ startEdit(e); $("formTitle").scrollIntoView({behavior:"smooth"}); } return; }
     const bb = ev.target.closest("[data-boost]"), eb = ev.target.closest("[data-endboost]");
     if(bb || eb){
       const e = data.entries.find(x=>x.id===(bb||eb).dataset[bb?"boost":"endboost"]); if(!e) return;
