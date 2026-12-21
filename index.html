@@ -16,7 +16,7 @@
 <style>
   :root{
     --bg:#f3f5f4; --card:#ffffff; --ink:#1b2624; --muted:#6b7a77;
-    --brand:#0f3d3e; --accent:#14a38b; --warn:#d9822b; --danger:#c0392b;
+    --brand:#0f3d3e; --accent:#14a38b; --warn:#d9822b; --danger:#c0392b; --heat:#e8603f;
     --line:#e2e7e5;
   }
   @media (prefers-color-scheme: dark){
@@ -26,16 +26,19 @@
   html,body{margin:0;background:var(--bg);color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px}
   header{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;
-    position:sticky;top:0;z-index:5}
+    position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+  header .titles{flex:1;min-width:0}
   header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.3px}
   header .sub{font-size:12px;opacity:.75;margin-top:2px}
+  .sync-chip{background:rgba(255,255,255,.14);color:#fff;font-size:12px;padding:6px 10px;border-radius:16px;white-space:nowrap}
+  .sync-chip.err{background:var(--warn)}
   main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);max-width:640px;margin:0 auto}
   .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;
     box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid var(--line)}
   .card h2{margin:0 0 10px;font-size:16px}
   label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
   input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);
-    background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit;-webkit-appearance:none;appearance:none}
+    background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit;-webkit-appearance:none;appearance:none;min-height:46px}
   select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
     background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:32px}
   textarea{min-height:70px;resize:vertical}
@@ -43,13 +46,17 @@
   .btn{background:var(--accent);color:#fff;font-weight:600;width:100%;margin-top:14px;font-size:17px}
   .btn.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
   .btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+  .btn.heat{background:var(--heat)}
+  .btn.small{width:auto;margin-top:0;font-size:15px;padding:9px 12px}
   .row{display:flex;gap:8px;align-items:center}
   .row > *{flex:1}
   .small{font-size:13px;color:var(--muted)}
+  .hidden{display:none !important}
   .pill{display:inline-block;font-size:12px;padding:3px 8px;border-radius:20px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
   .pill.due{background:var(--warn);color:#fff;border-color:var(--warn)}
   .pill.ok{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .list-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .pill.on{background:var(--heat);color:#fff;border-color:var(--heat)}
+  .list-item{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
   .list-item:last-child{border-bottom:0}
   .li-main{flex:1;min-width:0}
   .li-title{font-weight:600}
@@ -59,9 +66,21 @@
   .stat{background:var(--bg);border-radius:10px;padding:8px 10px}
   .stat .v{font-size:18px;font-weight:700}
   .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
-  .bar{display:flex;align-items:flex-end;gap:2px;height:40px;margin-top:10px}
-  .bar div{flex:1;background:var(--accent);opacity:.8;border-radius:2px 2px 0 0;min-height:1px}
-  .bar-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px}
+  .stat .small{font-size:12px;margin-top:2px}
+  .hb-title{font-size:13px;font-weight:600;margin:14px 0 6px}
+  .hb{display:flex;flex-direction:column;gap:5px}
+  .hb-row{display:grid;grid-template-columns:62px 1fr 104px;align-items:center;gap:8px;font-size:13px}
+  .hb-label{color:var(--muted);white-space:nowrap}
+  .hb-track{position:relative;height:16px;background:var(--bg);border-radius:4px}
+  .hb-fill{height:100%;background:var(--accent);opacity:.55;border-radius:4px}
+  .hb-fill.heat{background:var(--heat)}
+  .hb-row.latest .hb-fill{opacity:1}
+  .hb-row.latest .hb-val,.hb-row.latest .hb-label{font-weight:700;color:var(--ink)}
+  .hb-fill.live{opacity:.35 !important;background-image:repeating-linear-gradient(45deg,transparent 0 4px,rgba(255,255,255,.5) 4px 8px)}
+  .hb-avg{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ink);opacity:.55}
+  .hb-val{white-space:nowrap;text-align:right;overflow:hidden;text-overflow:ellipsis}
+  .hb-key{margin-top:6px;display:flex;align-items:center;gap:6px}
+  .hb-avg-key{display:inline-block;width:0;height:14px;border-left:2px dashed var(--ink);opacity:.55}
   nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);
     display:flex;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);z-index:5}
   nav button{flex:1;background:transparent;color:var(--muted);font-size:11px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -69,31 +88,62 @@
   nav button.active{color:var(--accent);font-weight:600}
   .view{display:none}.view.active{display:block}
   .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);
-    background:var(--brand);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
+    background:var(--brand);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
   .toast.show{opacity:1}
   .empty{text-align:center;color:var(--muted);padding:20px 0}
-  .quick{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .quick{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
   .quick:last-child{border-bottom:0}
+  .quick .small{text-align:right}
+  .running{border-left:5px solid var(--heat)}
+  .running .big{font-size:22px;font-weight:700;margin:4px 0}
+  .preview{margin-top:10px;padding:10px;border-radius:10px;background:var(--bg);font-size:14px}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
+  .modal{background:var(--card);border-radius:16px;padding:18px;max-width:420px;width:100%}
+  .modal h3{margin:0 0 8px}
+  .modal p{margin:0 0 6px;color:var(--muted);font-size:15px}
+  .modal .btn{margin-top:10px}
+  .ok-text{color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
 <header>
-  <h1>Activity Log</h1>
-  <div class="sub" id="headerSub">Track recurring jobs &amp; how often they happen</div>
+  <div class="titles">
+    <h1>Activity Log</h1>
+    <div class="sub" id="headerSub">Track recurring jobs &amp; how often they happen</div>
+  </div>
+  <button class="sync-chip" id="syncChip">Not synced</button>
 </header>
 
 <main>
   <!-- LOG -->
   <section class="view active" id="view-log">
+    <div id="runningBox"></div>
     <div class="card">
-      <h2>New entry</h2>
-      <label for="fDate">Date</label>
-      <input type="date" id="fDate">
-      <label for="fActivity">Activity</label>
+      <h2 id="formTitle">New entry</h2>
+      <label for="fActivity" style="margin-top:0">Activity</label>
       <select id="fActivity"></select>
+
+      <div id="dateBlock">
+        <label for="fDate">Date</label>
+        <input type="date" id="fDate">
+      </div>
+
+      <div id="timedBlock" class="hidden">
+        <label for="fOn">Turned on</label>
+        <input type="datetime-local" id="fOn">
+        <label for="fOff">Turned off <span class="small">(leave blank if still on)</span></label>
+        <input type="datetime-local" id="fOff">
+        <div class="row" style="margin-top:4px">
+          <div><label for="fKwh">kWh per day</label><input type="number" id="fKwh" step="0.1" min="0" inputmode="decimal"></div>
+          <div><label for="fPrice">£ per kWh</label><input type="number" id="fPrice" step="0.0001" min="0" inputmode="decimal"></div>
+        </div>
+        <div class="preview" id="costPreview"></div>
+      </div>
+
       <label for="fComment">Comment (optional)</label>
-      <textarea id="fComment" placeholder="e.g. router lights flashing, reset at 7am"></textarea>
+      <textarea id="fComment" placeholder="Anything worth noting"></textarea>
       <button class="btn" id="saveBtn">Save entry</button>
+      <button class="btn secondary hidden" id="cancelEditBtn">Cancel edit</button>
     </div>
     <div class="card">
       <h2>Last done</h2>
@@ -117,23 +167,60 @@
 
   <!-- SETTINGS -->
   <section class="view" id="view-settings">
+    <div class="card" id="syncCard">
+      <h2>Sync between devices</h2>
+      <div id="syncConnected" class="hidden">
+        <p class="small" style="margin-top:0" id="syncInfo"></p>
+        <button class="btn" id="syncNowBtn">Sync now</button>
+        <button class="btn danger" id="disconnectBtn">Disconnect this device</button>
+      </div>
+      <div id="syncForm">
+        <p class="small" style="margin-top:0">Keeps this log the same on your iPhone and tablet, using a private GitHub repo and a token. Connect the iPhone first.</p>
+        <label for="sDevice">This device</label>
+        <input type="text" id="sDevice" placeholder="e.g. iPhone or Tablet">
+        <div class="row">
+          <div><label for="sOwner">GitHub account</label><input type="text" id="sOwner" value="hammondtimothy" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+          <div><label for="sRepo">Data repo (private)</label><input type="text" id="sRepo" value="activity-log-data" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+        </div>
+        <label for="sToken">Token</label>
+        <input type="password" id="sToken" placeholder="github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="btn" id="connectBtn">Connect</button>
+      </div>
+    </div>
+
     <div class="card">
       <h2>Activities</h2>
       <div id="actList"></div>
       <label for="newAct">Add a new activity</label>
-      <div class="row">
-        <input type="text" id="newAct" placeholder="e.g. Car wash">
-        <button class="btn" id="addActBtn" style="flex:0 0 auto;width:auto;margin-top:0">Add</button>
+      <input type="text" id="newAct" placeholder="e.g. Car wash">
+      <label for="newActType">Type</label>
+      <select id="newActType">
+        <option value="date">Date only</option>
+        <option value="timed">On / off times with running cost</option>
+      </select>
+      <div id="newActKwhWrap" class="hidden">
+        <label for="newActKwh">kWh used per day while on</label>
+        <input type="number" id="newActKwh" step="0.1" min="0" inputmode="decimal" placeholder="e.g. 22.1">
       </div>
+      <button class="btn" id="addActBtn">Add activity</button>
     </div>
+
+    <div class="card">
+      <h2>Electricity price</h2>
+      <label for="setPrice" style="margin-top:0">£ per kWh</label>
+      <input type="number" id="setPrice" step="0.0001" min="0" inputmode="decimal">
+      <p class="small">Used for new on/off periods and any period still running. Finished periods keep the price they were logged with (you can change it by editing the entry).</p>
+      <button class="btn" id="savePriceBtn">Save price</button>
+    </div>
+
     <div class="card">
       <h2>Export</h2>
-      <p class="small" style="margin-top:0">Excel file with two sheets: the full log, and a frequency summary per activity.</p>
+      <p class="small" style="margin-top:0">Excel file with a frequency summary, the full log, Aga periods with costs, and monthly totals.</p>
       <button class="btn" id="exportXlsx">Download Excel summary</button>
     </div>
     <div class="card">
       <h2>Backup &amp; restore</h2>
-      <p class="small" style="margin-top:0">Data is stored only on this phone. Save a backup now and then (e.g. to iCloud Drive via Files) so nothing is lost if the app is removed.</p>
+      <p class="small" style="margin-top:0">If sync is on, your log is also kept in GitHub. A backup file is still a handy extra copy.</p>
       <button class="btn secondary" id="backupBtn">Save backup file</button>
       <button class="btn secondary" id="restoreBtn">Restore from backup</button>
       <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
@@ -141,7 +228,7 @@
     <div class="card">
       <button class="btn danger" id="wipeBtn" style="margin-top:0">Delete all entries</button>
     </div>
-    <p class="small" style="text-align:center">Activity Log v1.0</p>
+    <p class="small" style="text-align:center">Activity Log v2.0</p>
   </section>
 </main>
 
@@ -156,155 +243,339 @@
 <script>
 (function(){
   "use strict";
-  const KEY = "activityLog.v1";
-  const DEFAULT_ACTIVITIES = ["Internet reset","Razor charge","Toothbrush charge","Ring Doorbell charge","Haircut"];
+  const KEY = "activityLog.v1";            // same key as v1 so existing data carries over
+  const SYNC_KEY = "activityLog.sync";
   const DAY = 86400000;
+  const DEFAULT_PRICE = 0.2671;
+  const AGA_KWH = 22.1;
+  const DEFAULT_ACTIVITIES = [
+    {name:"Internet reset",type:"date"},{name:"Razor charge",type:"date"},{name:"Toothbrush charge",type:"date"},
+    {name:"Ring Doorbell charge",type:"date"},{name:"Haircut",type:"date"},{name:"Aga",type:"timed",kwhPerDay:AGA_KWH}
+  ];
 
-  // ---------- Storage ----------
+  // ================= Data model =================
+  // { version:2, activities:[{name,type,kwhPerDay?}], activitiesUpdated, settings:{price,updated},
+  //   entries:[{id,activity,date,comment,created,updated,deleted?, on?,off?,kwhPerDay?,price?}] }
+  function freshData(){
+    return { version:2, activities: DEFAULT_ACTIVITIES.map(a=>({...a})), activitiesUpdated:0,
+             settings:{ price: DEFAULT_PRICE, updated:0 }, entries:[] };
+  }
+  function normalise(d, isLocal){
+    if(!d || !Array.isArray(d.activities) || !Array.isArray(d.entries)) return null;
+    let changed = false;
+    d.activities = d.activities.map(a => typeof a === "string" ? {name:a, type:"date"} : a)
+                               .filter(a => a && a.name);
+    if(!d.version || d.version < 2){
+      if(isLocal && !d.activities.some(a=>a.name.toLowerCase()==="aga")){
+        d.activities.push({name:"Aga",type:"timed",kwhPerDay:AGA_KWH}); changed = true;
+      }
+      d.version = 2;
+    }
+    if(typeof d.activitiesUpdated !== "number") d.activitiesUpdated = changed ? Date.now() : 1;
+    if(!d.settings || typeof d.settings.price !== "number") d.settings = { price: DEFAULT_PRICE, updated: 0 };
+    d.entries.forEach(e=>{
+      if(typeof e.updated !== "number") e.updated = e.created || 1;
+      if(e.on && !e.date) e.date = e.on.slice(0,10);
+    });
+    return d;
+  }
   function load(){
     try{
       const raw = localStorage.getItem(KEY);
-      if(raw){
-        const d = JSON.parse(raw);
-        if(Array.isArray(d.activities) && Array.isArray(d.entries)) return d;
-      }
+      if(raw){ const d = normalise(JSON.parse(raw), true); if(d) return d; }
     }catch(e){}
-    return { activities: DEFAULT_ACTIVITIES.slice(), entries: [] };
+    return freshData();
   }
   let data = load();
-  function save(){
+  const live = () => data.entries.filter(e=>!e.deleted);
+  const actByName = n => data.activities.find(a=>a.name===n);
+  const isTimed = n => { const a = actByName(n); return !!(a && a.type==="timed"); };
+
+  function persist(){
     try{ localStorage.setItem(KEY, JSON.stringify(data)); }
     catch(e){ toast("Could not save – storage full?"); }
   }
+  function save(){ persist(); scheduleSync(); }
 
-  // ---------- Helpers ----------
+  // ================= Helpers =================
   const $ = id => document.getElementById(id);
-  function todayISO(){
-    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0,10);
-  }
+  const pad = n => String(n).padStart(2,"0");
+  function todayISO(){ const d = new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function nowLocal(){ const d = new Date(); return todayISO()+"T"+pad(d.getHours())+":"+pad(d.getMinutes()); }
   function toUTC(iso){ const [y,m,d] = iso.split("-").map(Number); return Date.UTC(y,m-1,d); }
   function daysBetween(a,b){ return Math.round((toUTC(b) - toUTC(a)) / DAY); }
+  function parseLocal(s){ const [dt,tm="00:00"] = s.split("T"); const [y,m,d]=dt.split("-").map(Number); const [h,mi]=tm.split(":").map(Number); return new Date(y,m-1,d,h,mi); }
   function fmtDate(iso){
     if(!iso) return "–";
     const [y,m,d] = iso.split("-").map(Number);
     return new Date(y,m-1,d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
   }
-  function addDays(iso,n){
-    const t = new Date(toUTC(iso) + n*DAY);
-    return t.toISOString().slice(0,10);
+  function fmtDT(s){
+    if(!s) return "–";
+    const d = parseLocal(s);
+    return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}) + ", " + pad(d.getHours())+":"+pad(d.getMinutes());
   }
+  function addDays(iso,n){ return new Date(toUTC(iso) + n*DAY).toISOString().slice(0,10); }
   function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-  function plural(n,w){ return n + " " + w + (n===1 ? "" : "s"); }
+  function plural(n,w,pl){ return n + " " + (n===1 ? w : (pl || w+"s")); }
+  const gbp = n => "£" + (Math.round(n*100)/100).toFixed(2);
+  function round1(n){ return n===null ? null : Math.round(n*10)/10; }
+  function round2(n){ return n===null ? null : Math.round(n*100)/100; }
+  function fmtDur(days){
+    const totalH = Math.max(0, Math.round(days*24));
+    const d = Math.floor(totalH/24), h = totalH % 24;
+    return d ? `${d} d ${h} h` : `${h} h`;
+  }
   function toast(msg){
     const t = $("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 1800);
+    clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 2200);
   }
   function sortedEntries(){
-    return data.entries.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.created - a.created);
+    return live().sort((a,b)=> (b.on||b.date).localeCompare(a.on||a.date) || b.created - a.created);
+  }
+  function modal(title, text, buttons){
+    return new Promise(resolve=>{
+      const bg = document.createElement("div"); bg.className = "modal-bg";
+      bg.innerHTML = `<div class="modal"><h3>${esc(title)}</h3>${text.split("\n").map(p=>`<p>${esc(p)}</p>`).join("")}
+        ${buttons.map((b,i)=>`<button class="btn ${b.cls||""}" data-i="${i}">${esc(b.label)}</button>`).join("")}</div>`;
+      bg.addEventListener("click", ev=>{
+        const b = ev.target.closest("[data-i]"); if(!b) return;
+        bg.remove(); resolve(buttons[+b.dataset.i].value);
+      });
+      document.body.appendChild(bg);
+    });
   }
 
-  // ---------- Stats ----------
+  // ================= Timed (on/off) periods =================
+  function periodDays(e, nowStr){
+    const end = e.off || nowStr || nowLocal();
+    return Math.max(0, (parseLocal(end) - parseLocal(e.on)) / DAY);
+  }
+  function periodKwh(e, nowStr){ return periodDays(e, nowStr) * (e.kwhPerDay || 0); }
+  function periodCost(e, nowStr){ return periodKwh(e, nowStr) * (e.price || 0); }
+  function overlapDays(e, start, end){         // days of period e inside [start,end)
+    const a = parseLocal(e.on), b = e.off ? parseLocal(e.off) : new Date();
+    const s = Math.max(a, start), f = Math.min(b, end);
+    return f > s ? (f - s) / DAY : 0;
+  }
+
+  // ================= Stats =================
+  function last12Months(){
+    const now = new Date(), months = [];
+    for(let i=11;i>=0;i--){
+      const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+      months.push({ key: d.getFullYear()+"-"+pad(d.getMonth()+1), label: d.toLocaleDateString("en-GB",{month:"narrow"}),
+                    start: d, end: new Date(d.getFullYear(), d.getMonth()+1, 1) });
+    }
+    return months;
+  }
   function statsFor(activity){
-    const dates = data.entries.filter(e=>e.activity===activity).map(e=>e.date).sort();
+    const list = live().filter(e=>e.activity===activity);
+    const dates = list.map(e=>e.date).sort();
     const today = todayISO();
     const s = { activity, count: dates.length, first: dates[0] || null, last: dates[dates.length-1] || null };
     s.daysSince = s.last ? daysBetween(s.last, today) : null;
     const gaps = [];
-    for(let i=1;i<dates.length;i++){ gaps.push(daysBetween(dates[i-1], dates[i])); }
-    s.gaps = gaps;
+    s.intervals = [];
+    for(let i=1;i<dates.length;i++){
+      const g = daysBetween(dates[i-1], dates[i]);
+      gaps.push(g); s.intervals.push({from:dates[i-1], to:dates[i], days:g});
+    }
     s.avg = gaps.length ? gaps.reduce((a,b)=>a+b,0) / gaps.length : null;
+    s.lastGap = gaps.length ? gaps[gaps.length-1] : null;
+    s.sd = gaps.length > 1 ? Math.sqrt(gaps.reduce((t,g)=>t+(g-s.avg)**2,0)/(gaps.length-1)) : null;
     s.min = gaps.length ? Math.min(...gaps) : null;
     s.max = gaps.length ? Math.max(...gaps) : null;
     s.next = (s.avg !== null && s.last) ? addDays(s.last, Math.round(s.avg)) : null;
     const spanDays = s.first ? Math.max(daysBetween(s.first, today), 1) : null;
     s.perMonth = (s.count > 1 && spanDays) ? (s.count / spanDays) * 30.44 : null;
-    // last 12 months counts
-    const now = new Date(); const months = [];
-    for(let i=11;i>=0;i--){
-      const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
-      const key = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
-      months.push({ key, label: d.toLocaleDateString("en-GB",{month:"narrow"}), n: dates.filter(x=>x.startsWith(key)).length });
+    s.months = last12Months().map(m=>({ ...m, n: dates.filter(x=>x.startsWith(m.key)).length }));
+
+    if(isTimed(activity)){
+      const nowStr = nowLocal();
+      const byOn = list.slice().sort((a,b)=>a.on.localeCompare(b.on));
+      s.running = byOn.filter(e=>!e.off);
+      s.totalDays = list.reduce((t,e)=>t+periodDays(e,nowStr),0);
+      s.totalKwh = list.reduce((t,e)=>t+periodKwh(e,nowStr),0);
+      s.totalCost = list.reduce((t,e)=>t+periodCost(e,nowStr),0);
+      const finished = list.filter(e=>e.off);
+      s.avgPeriod = finished.length ? finished.reduce((t,e)=>t+periodDays(e),0)/finished.length : null;
+      s.avgCost = finished.length ? finished.reduce((t,e)=>t+periodCost(e),0)/finished.length : null;
+      const y0 = new Date(new Date().getFullYear(),0,1), y1 = new Date(new Date().getFullYear()+1,0,1);
+      s.yearCost = list.reduce((t,e)=>t + overlapDays(e,y0,y1)*(e.kwhPerDay||0)*(e.price||0), 0);
+      s.yearDays = list.reduce((t,e)=>t + overlapDays(e,y0,y1), 0);
+      s.lastOff = finished.map(e=>e.off).sort().pop() || null;
+      s.months = s.months.map(m=>({ ...m, n: list.reduce((t,e)=>t+overlapDays(e,m.start,m.end),0) }));
+      s.periods = byOn;
+      const fin = byOn.filter(e=>e.off);
+      s.lastPeriod = fin.length ? fin[fin.length-1] : null;
+      if(fin.length > 1){
+        const lens = fin.map(e=>periodDays(e));
+        s.periodSd = Math.sqrt(lens.reduce((t,l)=>t+(l-s.avgPeriod)**2,0)/(lens.length-1));
+        s.minPeriod = Math.min(...lens); s.maxPeriod = Math.max(...lens);
+      } else { s.periodSd = null; s.minPeriod = s.maxPeriod = fin.length ? periodDays(fin[0]) : null; }
     }
-    s.months = months;
     return s;
   }
-  function round1(n){ return n===null ? null : Math.round(n*10)/10; }
 
-  // ---------- Render ----------
+  // ================= Render =================
   function fillSelect(sel, withAll){
     const cur = sel.value;
     sel.innerHTML = (withAll ? '<option value="">All activities</option>' : "") +
-      data.activities.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join("");
+      data.activities.map(a=>`<option value="${esc(a.name)}">${esc(a.name)}</option>`).join("");
     if(cur && [...sel.options].some(o=>o.value===cur)) sel.value = cur;
   }
 
+  function renderRunning(){
+    const nowStr = nowLocal();
+    const running = live().filter(e=>e.on && !e.off && isTimed(e.activity));
+    $("runningBox").innerHTML = running.map(e=>`
+      <div class="card running">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0;flex:1">${esc(e.activity)} is on</h2><span class="pill on" style="flex:0 0 auto">Running</span></div>
+        <div class="small">Since ${fmtDT(e.on)}</div>
+        <div class="big">${fmtDur(periodDays(e,nowStr))} · ${gbp(periodCost(e,nowStr))}</div>
+        <div class="small">${round1(periodKwh(e,nowStr))} kWh so far at £${e.price}/kWh</div>
+        <button class="btn heat" data-turnoff="${e.id}">Turn off now</button>
+      </div>`).join("");
+  }
+
   function renderQuick(){
+    const nowStr = nowLocal();
     const html = data.activities.map(a=>{
-      const s = statsFor(a);
-      const right = s.last ? (s.daysSince===0 ? "Today" : plural(s.daysSince,"day") + " ago") : "Never";
-      return `<div class="quick"><span>${esc(a)}</span><span class="small">${right}</span></div>`;
+      const s = statsFor(a.name);
+      let right;
+      if(a.type==="timed"){
+        if(s.running && s.running.length) right = `On · ${fmtDur(periodDays(s.running[0],nowStr))} · ${gbp(periodCost(s.running[0],nowStr))}`;
+        else if(s.lastOff) right = `Off since ${fmtDT(s.lastOff)}`;
+        else right = "Never";
+      } else {
+        right = s.last ? (s.daysSince===0 ? "Today" : plural(s.daysSince,"day") + " ago") : "Never";
+      }
+      return `<div class="quick"><span>${esc(a.name)}</span><span class="small">${right}</span></div>`;
     }).join("");
     $("quickList").innerHTML = html || '<div class="empty">No activities yet</div>';
   }
 
   function renderHistory(){
-    const f = $("hFilter").value;
+    const f = $("hFilter").value, nowStr = nowLocal();
     const list = sortedEntries().filter(e=> !f || e.activity===f);
     if(!list.length){ $("historyList").innerHTML = '<div class="empty">No entries yet</div>'; return; }
-    $("historyList").innerHTML = list.map(e=>`
-      <div class="list-item">
+    $("historyList").innerHTML = list.map(e=>{
+      let when;
+      if(e.on){
+        when = `<div class="small">On ${fmtDT(e.on)} → ${e.off ? "Off "+fmtDT(e.off) : '<b style="color:var(--heat)">still on</b>'}</div>
+                <div class="small">${fmtDur(periodDays(e,nowStr))} · ${round1(periodKwh(e,nowStr))} kWh · <b>${gbp(periodCost(e,nowStr))}</b>${e.off?"":" so far"}</div>`;
+      } else when = `<div class="small">${fmtDate(e.date)}</div>`;
+      return `<div class="list-item">
         <div class="li-main">
-          <div class="li-title">${esc(e.activity)}</div>
-          <div class="small">${fmtDate(e.date)}</div>
+          <div class="li-title">${esc(e.activity)}</div>${when}
           ${e.comment ? `<div class="li-comment">${esc(e.comment)}</div>` : ""}
         </div>
         <button class="icon-btn" data-edit="${e.id}" aria-label="Edit">✎</button>
         <button class="icon-btn" data-del="${e.id}" aria-label="Delete">🗑</button>
-      </div>`).join("");
+      </div>`;
+    }).join("");
+  }
+
+  const shortDate = iso => { const [y,m,d] = iso.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"}); };
+  const expanded = new Set();     // activity cards showing the full list
+  // rows: [{label, value, text, cls}], avg: number|null
+  function hbars(key, title, rows, avg, avgText, heat){
+    if(!rows.length) return "";
+    const showAll = expanded.has(key), LIMIT = 8;
+    const shown = showAll ? rows : rows.slice(-LIMIT);
+    const max = Math.max(1e-9, avg||0, ...rows.map(r=>r.value)) * 1.08;
+    const avgPos = avg!==null ? (avg/max)*100 : null;
+    let latestIdx = shown.length-1; while(latestIdx > 0 && shown[latestIdx].cls==="live") latestIdx--;
+    return `<div class="hb-title">${title}</div>
+      <div class="hb">
+        ${shown.map((r,i)=>`<div class="hb-row${i===latestIdx?" latest":""}">
+            <div class="hb-label">${r.label}</div>
+            <div class="hb-track">
+              <div class="hb-fill${heat?" heat":""} ${r.cls||""}" style="width:${Math.max(1,(r.value/max)*100)}%"></div>
+              ${avgPos!==null ? `<div class="hb-avg" style="left:${avgPos}%"></div>` : ""}
+            </div>
+            <div class="hb-val">${r.text}</div>
+          </div>`).join("")}
+      </div>
+      ${avgPos!==null ? `<div class="small hb-key"><span class="hb-avg-key"></span> ${avgText}</div>` : ""}
+      ${rows.length > LIMIT ? `<button class="btn secondary small" style="margin-top:8px" data-expand="${esc(key)}">${showAll ? "Show latest "+LIMIT+" only" : "Show all "+rows.length}</button>` : ""}`;
+  }
+  function vsAvg(v, avg, unit){
+    if(v===null || avg===null) return "";
+    const diff = round1(v - avg);
+    if(Math.abs(diff) < 0.05) return `<div class="small">same as average</div>`;
+    return `<div class="small">${Math.abs(diff)} ${unit} ${diff>0 ? "longer" : "shorter"} than average</div>`;
   }
 
   function renderStats(){
-    const today = todayISO();
+    const today = todayISO(), nowStr = nowLocal();
     const html = data.activities.map(a=>{
-      const s = statsFor(a);
+      const s = statsFor(a.name);
+      if(a.type==="timed"){
+        const pill = s.running.length ? `<span class="pill on">On now</span>` : (s.count ? `<span class="pill">Off</span>` : `<span class="pill">No entries</span>`);
+        const lp = s.lastPeriod;
+        const periodRows = s.periods.map(e=>({
+          label: shortDate(e.on.slice(0,10)), value: periodDays(e,nowStr),
+          text: `${round1(periodDays(e,nowStr))} d · ${gbp(periodCost(e,nowStr))}${e.off?"":" so far"}`,
+          cls: e.off ? "" : "live" }));
+        return `
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><h2 style="margin:0;flex:1">${esc(a.name)}</h2><div style="flex:0 0 auto">${pill}</div></div>
+          <div class="small">${a.kwhPerDay} kWh/day × £${data.settings.price}/kWh = ${gbp(a.kwhPerDay*data.settings.price)} per day on</div>
+          <div class="stats-grid">
+            <div class="stat"><div class="k">${s.running.length ? "On since" : "Last turned off"}</div><div class="v" style="font-size:15px">${s.running.length ? fmtDT(s.running[0].on) : fmtDT(s.lastOff)}</div></div>
+            <div class="stat"><div class="k">Last period</div><div class="v">${lp ? round1(periodDays(lp))+" d · "+gbp(periodCost(lp)) : "–"}</div>${lp ? vsAvg(periodDays(lp), s.avgPeriod, "d") : ""}</div>
+            <div class="stat"><div class="k">Average period</div><div class="v">${s.avgPeriod!==null ? round1(s.avgPeriod)+" d" : "–"}</div>${s.avgCost!==null ? `<div class="small">${gbp(s.avgCost)} per period</div>` : ""}</div>
+            <div class="stat"><div class="k">Shortest / longest</div><div class="v">${s.minPeriod!==null ? round1(s.minPeriod)+" / "+round1(s.maxPeriod)+" d" : "–"}</div>${s.periodSd!==null ? `<div class="small">usually ±${round1(s.periodSd)} d</div>` : ""}</div>
+            <div class="stat"><div class="k">This year</div><div class="v" style="font-size:15px">${s.count ? gbp(s.yearCost)+" · "+round1(s.yearDays)+" d" : "–"}</div></div>
+            <div class="stat"><div class="k">All time (${plural(s.count,"period")})</div><div class="v" style="font-size:15px">${s.count ? gbp(s.totalCost)+" · "+Math.round(s.totalKwh)+" kWh" : "–"}</div></div>
+          </div>
+          ${hbars(a.name, "How long it was on each time (most recent at the bottom)", periodRows, s.avgPeriod,
+                  s.avgPeriod!==null ? `average ${round1(s.avgPeriod)} days` : "", true)}
+        </div>`;
+      }
       let pill = "";
       if(s.next){
         const until = daysBetween(today, s.next);
         pill = until < 0 ? `<span class="pill due">Overdue by ${plural(-until,"day")}</span>`
              : until === 0 ? `<span class="pill due">Due today</span>`
              : `<span class="pill ok">Due in ${plural(until,"day")}</span>`;
-      } else if(s.count===1){ pill = `<span class="pill">Need 2+ entries for frequency</span>`; }
+      } else if(s.count===1){ pill = `<span class="pill">Need 2+ entries</span>`; }
       else if(!s.count){ pill = `<span class="pill">No entries</span>`; }
-      const maxM = Math.max(1, ...s.months.map(m=>m.n));
-      const bars = s.count ? `
-        <div class="bar">${s.months.map(m=>`<div style="height:${(m.n/maxM)*100}%" title="${m.key}: ${m.n}"></div>`).join("")}</div>
-        <div class="bar-labels">${s.months.map(m=>`<span>${m.label}</span>`).join("")}</div>
-        <div class="small" style="margin-top:4px">Entries per month, last 12 months</div>` : "";
+      const gapRows = s.intervals.map(iv=>({ label: shortDate(iv.to), value: iv.days, text: plural(iv.days,"day") }));
+      if(s.last && s.count > 1) gapRows.push({ label: "Now", value: s.daysSince, text: plural(s.daysSince,"day")+" so far", cls:"live" });
       return `
       <div class="card">
-        <div class="row" style="justify-content:space-between"><h2 style="margin:0;flex:1">${esc(a)}</h2><div style="flex:0 0 auto">${pill}</div></div>
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0;flex:1">${esc(a.name)}</h2><div style="flex:0 0 auto">${pill}</div></div>
         <div class="stats-grid">
+          <div class="stat"><div class="k">Last done</div><div class="v" style="font-size:15px">${fmtDate(s.last)}</div>${s.last ? `<div class="small">${s.daysSince===0 ? "today" : plural(s.daysSince,"day")+" ago"}</div>` : ""}</div>
+          <div class="stat"><div class="k">Last gap</div><div class="v">${s.lastGap!==null ? plural(s.lastGap,"day") : "–"}</div>${vsAvg(s.lastGap, s.avg, "d")}</div>
+          <div class="stat"><div class="k">Average gap</div><div class="v">${s.avg!==null ? round1(s.avg)+" d" : "–"}</div>${s.perMonth!==null ? `<div class="small">≈ ${round1(s.perMonth)} times a month</div>` : ""}</div>
+          <div class="stat"><div class="k">Shortest / longest</div><div class="v">${s.min!==null ? s.min+" / "+s.max+" d" : "–"}</div>${s.sd!==null ? `<div class="small">usually ±${round1(s.sd)} d</div>` : ""}</div>
           <div class="stat"><div class="k">Times logged</div><div class="v">${s.count}</div></div>
-          <div class="stat"><div class="k">Last done</div><div class="v" style="font-size:15px">${fmtDate(s.last)}</div></div>
-          <div class="stat"><div class="k">Average gap</div><div class="v">${s.avg!==null ? round1(s.avg)+" d" : "–"}</div></div>
-          <div class="stat"><div class="k">Days since</div><div class="v">${s.daysSince!==null ? s.daysSince : "–"}</div></div>
-          <div class="stat"><div class="k">Shortest / longest</div><div class="v">${s.min!==null ? s.min+" / "+s.max+" d" : "–"}</div></div>
           <div class="stat"><div class="k">Next expected</div><div class="v" style="font-size:15px">${fmtDate(s.next)}</div></div>
         </div>
-        ${bars}
+        ${hbars(a.name, "Days between each one (most recent at the bottom)", gapRows, s.avg,
+                s.avg!==null ? `average gap ${round1(s.avg)} days` : "", false)}
       </div>`;
     }).join("");
     $("statsList").innerHTML = html || '<div class="card empty">Add an activity in Settings</div>';
   }
+  $("statsList").addEventListener("click", ev=>{
+    const b = ev.target.closest("[data-expand]"); if(!b) return;
+    const k = b.dataset.expand; expanded.has(k) ? expanded.delete(k) : expanded.add(k); renderStats();
+  });
 
   function renderActivities(){
     $("actList").innerHTML = data.activities.map((a,i)=>{
-      const n = data.entries.filter(e=>e.activity===a).length;
+      const n = live().filter(e=>e.activity===a.name).length;
+      const extra = a.type==="timed" ? ` · on/off · ${a.kwhPerDay} kWh/day` : "";
       return `<div class="list-item">
-        <div class="li-main"><div class="li-title">${esc(a)}</div><div class="small">${plural(n,"entry").replace("entrys","entries")}</div></div>
+        <div class="li-main"><div class="li-title">${esc(a.name)}</div><div class="small">${plural(n,"entry","entries")}${extra}</div></div>
         <button class="icon-btn" data-up="${i}" aria-label="Move up">↑</button>
+        ${a.type==="timed" ? `<button class="icon-btn" data-kwh="${i}" aria-label="kWh per day">⚡</button>` : ""}
         <button class="icon-btn" data-rename="${i}" aria-label="Rename">✎</button>
         <button class="icon-btn" data-remove="${i}" aria-label="Remove">🗑</button>
       </div>`;
@@ -314,122 +585,273 @@
   function renderAll(){
     fillSelect($("fActivity"), false);
     fillSelect($("hFilter"), true);
-    renderQuick(); renderHistory(); renderStats(); renderActivities();
-    $("headerSub").textContent = data.entries.length
-      ? plural(data.entries.length,"entry").replace("entrys","entries") + " across " + plural(data.activities.length,"activity").replace("activitys","activities")
+    updateFormType();
+    renderRunning(); renderQuick(); renderHistory(); renderStats(); renderActivities();
+    if(document.activeElement !== $("setPrice")) $("setPrice").value = data.settings.price;
+    const n = live().length;
+    $("headerSub").textContent = n
+      ? plural(n,"entry","entries") + " across " + plural(data.activities.length,"activity","activities")
       : "Track recurring jobs & how often they happen";
+    renderSyncCard();
   }
 
-  // ---------- Actions ----------
-  $("fDate").value = todayISO();
+  // ================= Entry form =================
+  let editingId = null;
+  function updateFormType(){
+    const timed = isTimed($("fActivity").value);
+    $("dateBlock").classList.toggle("hidden", timed);
+    $("timedBlock").classList.toggle("hidden", !timed);
+    if(timed && !editingId){
+      const a = actByName($("fActivity").value);
+      if(!$("fOn").value) $("fOn").value = nowLocal();
+      if(!$("fKwh").dataset.touched) $("fKwh").value = a.kwhPerDay;
+      if(!$("fPrice").dataset.touched) $("fPrice").value = data.settings.price;
+    }
+    updatePreview();
+  }
+  function updatePreview(){
+    if($("timedBlock").classList.contains("hidden")) return;
+    const on = $("fOn").value, off = $("fOff").value;
+    const kwh = parseFloat($("fKwh").value) || 0, price = parseFloat($("fPrice").value) || 0;
+    if(!on){ $("costPreview").textContent = "Set the time it was turned on."; return; }
+    if(off && off < on){ $("costPreview").innerHTML = '<span style="color:var(--danger)">Off time is before on time.</span>'; return; }
+    const e = {on, off, kwhPerDay:kwh, price};
+    $("costPreview").innerHTML = `${off ? "" : "So far: "}<b>${fmtDur(periodDays(e))}</b> · ${round1(periodKwh(e))} kWh · <b>${gbp(periodCost(e))}</b>
+      <div class="small" style="margin-top:3px">${kwh} kWh/day × £${price}/kWh = ${gbp(kwh*price)} per day</div>`;
+  }
+  ["fOn","fOff","fKwh","fPrice"].forEach(id=>$(id).addEventListener("input", ev=>{
+    if(id==="fKwh"||id==="fPrice") ev.target.dataset.touched = "1";
+    updatePreview();
+  }));
+  $("fActivity").addEventListener("change", ()=>{ delete $("fKwh").dataset.touched; updateFormType(); });
+
+  function resetForm(){
+    editingId = null;
+    $("formTitle").textContent = "New entry";
+    $("saveBtn").textContent = "Save entry";
+    $("cancelEditBtn").classList.add("hidden");
+    $("fComment").value = ""; $("fDate").value = todayISO();
+    $("fOn").value = ""; $("fOff").value = "";
+    delete $("fKwh").dataset.touched; delete $("fPrice").dataset.touched;
+    updateFormType();
+  }
+  function startEdit(e){
+    editingId = e.id;
+    $("fActivity").value = e.activity;
+    $("formTitle").textContent = "Edit entry";
+    $("saveBtn").textContent = "Update entry";
+    $("cancelEditBtn").classList.remove("hidden");
+    $("fComment").value = e.comment || "";
+    if(e.on){
+      $("fOn").value = e.on; $("fOff").value = e.off || "";
+      $("fKwh").value = e.kwhPerDay; $("fPrice").value = e.price;
+      $("fKwh").dataset.touched = "1"; $("fPrice").dataset.touched = "1";
+    } else $("fDate").value = e.date;
+    updateFormType();
+    showView("log");
+  }
+  $("cancelEditBtn").addEventListener("click", resetForm);
 
   $("saveBtn").addEventListener("click", ()=>{
-    const date = $("fDate").value, activity = $("fActivity").value, comment = $("fComment").value.trim();
-    if(!date){ toast("Pick a date"); return; }
+    const activity = $("fActivity").value, comment = $("fComment").value.trim();
     if(!activity){ toast("Add an activity in Settings first"); return; }
-    data.entries.push({ id: uid(), date, activity, comment, created: Date.now() });
-    save(); $("fComment").value = ""; $("fDate").value = todayISO();
-    renderAll(); toast("Saved: " + activity);
+    const now = Date.now();
+    let fields;
+    if(isTimed(activity)){
+      const on = $("fOn").value, off = $("fOff").value;
+      const kwh = parseFloat($("fKwh").value), price = parseFloat($("fPrice").value);
+      if(!on){ toast("Set the turned-on time"); return; }
+      if(off && off < on){ toast("Off time is before on time"); return; }
+      if(!(kwh >= 0) || !(price >= 0)){ toast("Check kWh per day and price"); return; }
+      const others = live().filter(x=>x.activity===activity && !x.off && x.id!==editingId);
+      if(!off && others.length){ toast(`${activity} already has a running period – turn that off first`); return; }
+      fields = { activity, date:on.slice(0,10), on, off: off || "", kwhPerDay:kwh, price, comment };
+    } else {
+      const date = $("fDate").value;
+      if(!date){ toast("Pick a date"); return; }
+      fields = { activity, date, comment };
+    }
+    if(editingId){
+      const e = data.entries.find(x=>x.id===editingId);
+      if(e){ ["on","off","kwhPerDay","price"].forEach(k=>delete e[k]); Object.assign(e, fields, {updated:now}); }
+      toast("Updated");
+    } else {
+      data.entries.push({ id: uid(), ...fields, created: now, updated: now });
+      toast(fields.on && !fields.off ? `${activity} on – logged` : "Saved: " + activity);
+    }
+    save(); resetForm(); renderAll();
+  });
+
+  $("runningBox").addEventListener("click", async ev=>{
+    const b = ev.target.closest("[data-turnoff]"); if(!b) return;
+    const e = data.entries.find(x=>x.id===b.dataset.turnoff); if(!e) return;
+    const off = nowLocal();
+    const cost = periodCost({...e, off});
+    const ok = await modal(`Turn off ${e.activity}?`, `Off time: ${fmtDT(off)}\nOn for ${fmtDur(periodDays({...e,off}))} · ${gbp(cost)}\nYou can edit the time afterwards in History.`,
+      [{label:"Turn off now", value:true, cls:"heat"},{label:"Cancel", value:false, cls:"secondary"}]);
+    if(!ok) return;
+    e.off = off; e.updated = Date.now(); save(); renderAll(); toast(`${e.activity} off · ${gbp(cost)}`);
   });
 
   $("hFilter").addEventListener("change", renderHistory);
-
   $("historyList").addEventListener("click", ev=>{
     const del = ev.target.closest("[data-del]"), ed = ev.target.closest("[data-edit]");
     if(del){
       const e = data.entries.find(x=>x.id===del.dataset.del);
-      if(e && confirm(`Delete ${e.activity} on ${fmtDate(e.date)}?`)){
-        data.entries = data.entries.filter(x=>x.id!==e.id); save(); renderAll(); toast("Deleted");
+      if(e && confirm(`Delete ${e.activity} on ${e.on ? fmtDT(e.on) : fmtDate(e.date)}?`)){
+        e.deleted = true; e.updated = Date.now(); save(); renderAll(); toast("Deleted");
       }
     } else if(ed){
-      const e = data.entries.find(x=>x.id===ed.dataset.edit); if(!e) return;
-      const nd = prompt("Date (YYYY-MM-DD)", e.date); if(nd===null) return;
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(nd.trim()) || isNaN(toUTC(nd.trim()))){ toast("Date must be YYYY-MM-DD"); return; }
-      const nc = prompt("Comment", e.comment || ""); if(nc===null) return;
-      e.date = nd.trim(); e.comment = nc.trim(); save(); renderAll(); toast("Updated");
+      const e = data.entries.find(x=>x.id===ed.dataset.edit); if(e) startEdit(e);
     }
   });
 
+  // ================= Activities & settings =================
+  function touchActivities(){ data.activitiesUpdated = Date.now(); }
+  $("newActType").addEventListener("change", ()=> $("newActKwhWrap").classList.toggle("hidden", $("newActType").value!=="timed"));
   $("addActBtn").addEventListener("click", ()=>{
-    const name = $("newAct").value.trim();
-    if(!name) return;
-    if(data.activities.some(a=>a.toLowerCase()===name.toLowerCase())){ toast("Already exists"); return; }
-    data.activities.push(name); save(); $("newAct").value = ""; renderAll(); toast("Added " + name);
+    const name = $("newAct").value.trim(), type = $("newActType").value;
+    if(!name){ toast("Type a name first"); return; }
+    if(data.activities.some(a=>a.name.toLowerCase()===name.toLowerCase())){ toast("Already exists"); return; }
+    const act = {name, type};
+    if(type==="timed"){
+      const k = parseFloat($("newActKwh").value);
+      if(!(k > 0)){ toast("Enter kWh per day"); return; }
+      act.kwhPerDay = k;
+    }
+    data.activities.push(act); touchActivities(); save();
+    $("newAct").value = ""; $("newActKwh").value = ""; $("newActType").value = "date"; $("newActKwhWrap").classList.add("hidden");
+    renderAll(); toast("Added " + name);
   });
-  $("newAct").addEventListener("keydown", e=>{ if(e.key==="Enter") $("addActBtn").click(); });
 
   $("actList").addEventListener("click", ev=>{
-    const up = ev.target.closest("[data-up]"), rn = ev.target.closest("[data-rename]"), rm = ev.target.closest("[data-remove]");
+    const up = ev.target.closest("[data-up]"), rn = ev.target.closest("[data-rename]"),
+          rm = ev.target.closest("[data-remove]"), kw = ev.target.closest("[data-kwh]");
+    const now = Date.now();
     if(up){
       const i = +up.dataset.up; if(i===0) return;
       [data.activities[i-1], data.activities[i]] = [data.activities[i], data.activities[i-1]];
-      save(); renderAll();
+      touchActivities(); save(); renderAll();
+    } else if(kw){
+      const a = data.activities[+kw.dataset.kwh];
+      const v = prompt(`kWh used per day by ${a.name} (applies to new periods and any running now)`, a.kwhPerDay);
+      if(v===null) return;
+      const k = parseFloat(v); if(!(k > 0)){ toast("Not a valid number"); return; }
+      a.kwhPerDay = k; touchActivities();
+      live().forEach(e=>{ if(e.activity===a.name && e.on && !e.off){ e.kwhPerDay = k; e.updated = now; } });
+      save(); renderAll(); toast("Updated");
     } else if(rn){
-      const i = +rn.dataset.rename, old = data.activities[i];
+      const i = +rn.dataset.rename, old = data.activities[i].name;
       const nn = prompt("Rename activity", old); if(!nn || !nn.trim() || nn.trim()===old) return;
       const name = nn.trim();
-      if(data.activities.some(a=>a.toLowerCase()===name.toLowerCase())){ toast("Name already used"); return; }
-      data.activities[i] = name;
-      data.entries.forEach(e=>{ if(e.activity===old) e.activity = name; });
+      if(data.activities.some(a=>a.name.toLowerCase()===name.toLowerCase())){ toast("Name already used"); return; }
+      data.activities[i].name = name; touchActivities();
+      data.entries.forEach(e=>{ if(e.activity===old){ e.activity = name; e.updated = now; } });
       save(); renderAll(); toast("Renamed");
     } else if(rm){
-      const i = +rm.dataset.remove, name = data.activities[i];
-      const n = data.entries.filter(e=>e.activity===name).length;
-      const msg = n ? `Remove "${name}" AND its ${n} logged entr${n===1?"y":"ies"}?` : `Remove "${name}"?`;
+      const i = +rm.dataset.remove, name = data.activities[i].name;
+      const n = live().filter(e=>e.activity===name).length;
+      const msg = n ? `Remove "${name}" AND its ${plural(n,"logged entry","logged entries")}?` : `Remove "${name}"?`;
       if(!confirm(msg)) return;
-      data.activities.splice(i,1);
-      data.entries = data.entries.filter(e=>e.activity!==name);
+      data.activities.splice(i,1); touchActivities();
+      data.entries.forEach(e=>{ if(e.activity===name && !e.deleted){ e.deleted = true; e.updated = now; } });
       save(); renderAll(); toast("Removed");
     }
   });
 
-  // ---------- Excel export ----------
+  $("savePriceBtn").addEventListener("click", ()=>{
+    const p = parseFloat($("setPrice").value);
+    if(!(p > 0)){ toast("Enter a price, e.g. 0.2671"); return; }
+    const now = Date.now();
+    data.settings = { price: p, updated: now };
+    live().forEach(e=>{ if(e.on && !e.off){ e.price = p; e.updated = now; } });
+    delete $("fPrice").dataset.touched;
+    save(); renderAll(); toast(`Price saved: £${p}/kWh`);
+  });
+
+  // ================= Excel export =================
+  function xlSerial(s){      // local date or datetime string -> Excel serial number
+    const [dt,tm="00:00"] = s.split("T"); const [y,m,d]=dt.split("-").map(Number); const [h,mi]=tm.split(":").map(Number);
+    return (Date.UTC(y,m-1,d,h,mi) - Date.UTC(1899,11,30)) / DAY;
+  }
+  function sheet(rows, widths, formats){
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = widths.map(w=>({wch:w}));
+    const range = XLSX.utils.decode_range(ws["!ref"]);
+    for(let r=1; r<=range.e.r; r++){
+      Object.entries(formats||{}).forEach(([c,z])=>{
+        const cell = ws[XLSX.utils.encode_cell({r, c:+c})];
+        if(cell && cell.t==="n") cell.z = z;
+      });
+    }
+    return ws;
+  }
   $("exportXlsx").addEventListener("click", ()=>{
     if(typeof XLSX === "undefined"){ toast("Excel library not loaded – go online once and retry"); return; }
-    const log = sortedEntries().slice().reverse().map(e=>({
-      "Date": new Date(toUTC(e.date)), "Activity": e.activity, "Comment": e.comment || ""
-    }));
-    const summary = data.activities.map(a=>{
-      const s = statsFor(a);
-      return {
-        "Activity": a,
-        "Times logged": s.count,
-        "First logged": s.first ? new Date(toUTC(s.first)) : "",
-        "Last logged": s.last ? new Date(toUTC(s.last)) : "",
-        "Days since last": s.daysSince ?? "",
-        "Average gap (days)": s.avg!==null ? round1(s.avg) : "",
-        "Shortest gap (days)": s.min ?? "",
-        "Longest gap (days)": s.max ?? "",
-        "Times per month (avg)": s.perMonth!==null ? round1(s.perMonth) : "",
-        "Next expected": s.next ? new Date(toUTC(s.next)) : ""
-      };
+    const nowStr = nowLocal(), D = "dd/mm/yyyy", DT = "dd/mm/yyyy hh:mm", GBP = "£#,##0.00", N1 = "0.0", N2 = "0.00", P4 = "£0.0000";
+    const blank = v => (v===null || v===undefined) ? "" : v;
+
+    // Summary
+    const sRows = [["Activity","Type","Times logged","First logged","Last logged","Days since last","Average gap (days)",
+                    "Shortest gap (days)","Longest gap (days)","Times per month (avg)","Next expected",
+                    "Total days on","Total kWh","Total cost","Cost this year"]];
+    data.activities.forEach(a=>{
+      const s = statsFor(a.name), t = a.type==="timed";
+      sRows.push([a.name, t ? "On/off" : "Date", s.count,
+        s.first ? xlSerial(s.first) : "", s.last ? xlSerial(s.last) : "", blank(s.daysSince),
+        s.avg!==null ? round1(s.avg) : "", blank(s.min), blank(s.max),
+        s.perMonth!==null ? round1(s.perMonth) : "", (!t && s.next) ? xlSerial(s.next) : "",
+        t && s.count ? round2(s.totalDays) : "", t && s.count ? round1(s.totalKwh) : "",
+        t && s.count ? round2(s.totalCost) : "", t && s.count ? round2(s.yearCost) : ""]);
     });
-    // Monthly counts sheet
-    const monthSet = new Set(data.entries.map(e=>e.date.slice(0,7)));
-    const monthKeys = [...monthSet].sort();
-    const monthly = monthKeys.map(k=>{
-      const row = { "Month": k };
-      data.activities.forEach(a=>{ row[a] = data.entries.filter(e=>e.activity===a && e.date.startsWith(k)).length; });
-      return row;
+    // Log
+    const lRows = [["Date","Activity","Comment"]];
+    sortedEntries().reverse().forEach(e=> lRows.push([xlSerial(e.date), e.activity, e.comment || ""]));
+    // Periods (on/off)
+    const pRows = [["Activity","Turned on","Turned off","Days on","kWh per day","kWh used","£ per kWh","Cost","Status","Comment"]];
+    live().filter(e=>e.on).sort((a,b)=>a.on.localeCompare(b.on)).forEach(e=>{
+      pRows.push([e.activity, xlSerial(e.on), e.off ? xlSerial(e.off) : "", round2(periodDays(e,nowStr)),
+        e.kwhPerDay, round1(periodKwh(e,nowStr)), e.price, round2(periodCost(e,nowStr)),
+        e.off ? "Finished" : "Running (to export time)", e.comment || ""]);
+    });
+    // By month
+    const timedActs = data.activities.filter(a=>a.type==="timed");
+    const keys = new Set(live().map(e=>e.date.slice(0,7)));
+    live().filter(e=>e.on).forEach(e=>{         // include every month a period spans
+      let d = parseLocal(e.on); d = new Date(d.getFullYear(), d.getMonth(), 1);
+      const end = e.off ? parseLocal(e.off) : new Date();
+      while(d <= end){ keys.add(d.getFullYear()+"-"+pad(d.getMonth()+1)); d = new Date(d.getFullYear(), d.getMonth()+1, 1); }
+    });
+    const mHead = ["Month", ...data.activities.filter(a=>a.type!=="timed").map(a=>a.name)];
+    timedActs.forEach(a=> mHead.push(`${a.name} days on`, `${a.name} cost`));
+    const mRows = [mHead];
+    [...keys].sort().forEach(k=>{
+      const [y,m] = k.split("-").map(Number), start = new Date(y,m-1,1), end = new Date(y,m,1);
+      const row = [k];
+      data.activities.filter(a=>a.type!=="timed").forEach(a=> row.push(live().filter(e=>e.activity===a.name && e.date.startsWith(k)).length));
+      timedActs.forEach(a=>{
+        const list = live().filter(e=>e.activity===a.name && e.on);
+        row.push(round2(list.reduce((t,e)=>t+overlapDays(e,start,end),0)),
+                 round2(list.reduce((t,e)=>t+overlapDays(e,start,end)*(e.kwhPerDay||0)*(e.price||0),0)));
+      });
+      mRows.push(row);
     });
 
     const wb = XLSX.utils.book_new();
-    const wsS = XLSX.utils.json_to_sheet(summary, { cellDates:true, dateNF:"dd/mm/yyyy" });
-    wsS["!cols"] = [{wch:24},{wch:13},{wch:13},{wch:13},{wch:15},{wch:17},{wch:18},{wch:18},{wch:20},{wch:14}];
-    XLSX.utils.book_append_sheet(wb, wsS, "Summary");
-    const wsL = XLSX.utils.json_to_sheet(log.length ? log : [{Date:"",Activity:"",Comment:""}], { cellDates:true, dateNF:"dd/mm/yyyy" });
-    wsL["!cols"] = [{wch:12},{wch:24},{wch:50}];
-    XLSX.utils.book_append_sheet(wb, wsL, "Log");
-    if(monthly.length){
-      const wsM = XLSX.utils.json_to_sheet(monthly);
-      wsM["!cols"] = [{wch:10}, ...data.activities.map(a=>({wch:Math.max(10,a.length+2)}))];
-      XLSX.utils.book_append_sheet(wb, wsM, "By month");
+    XLSX.utils.book_append_sheet(wb, sheet(sRows, [22,8,13,13,13,15,17,18,18,20,14,13,11,12,14],
+      {3:D,4:D,10:D,11:N2,12:N1,13:GBP,14:GBP}), "Summary");
+    XLSX.utils.book_append_sheet(wb, sheet(lRows, [12,24,50], {0:D}), "Log");
+    if(pRows.length > 1)
+      XLSX.utils.book_append_sheet(wb, sheet(pRows, [16,17,17,9,12,10,10,10,22,40], {1:DT,2:DT,3:N2,4:N1,5:N1,6:P4,7:GBP}), "Aga periods");
+    if(mRows.length > 1){
+      const fm = {}; mHead.forEach((h,i)=>{ if(/ cost$/.test(h)) fm[i]=GBP; else if(/ days on$/.test(h)) fm[i]=N2; });
+      XLSX.utils.book_append_sheet(wb, sheet(mRows, mHead.map(h=>Math.max(10,h.length+2)), fm), "By month");
     }
     XLSX.writeFile(wb, `Activity_Log_${todayISO()}.xlsx`);
     toast("Excel file created");
   });
 
-  // ---------- Backup / restore ----------
+  // ================= Backup / restore =================
   $("backupBtn").addEventListener("click", ()=>{
     const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
     const a = document.createElement("a");
@@ -443,9 +865,15 @@
     const r = new FileReader();
     r.onload = ()=>{
       try{
-        const d = JSON.parse(r.result);
-        if(!Array.isArray(d.activities) || !Array.isArray(d.entries)) throw 0;
-        if(!confirm(`Replace current data with backup (${d.entries.length} entries)?`)) return;
+        const d = normalise(JSON.parse(r.result), true); if(!d) throw 0;
+        const n = d.entries.filter(e=>!e.deleted).length;
+        if(!confirm(`Replace current data with backup (${n} entries)?`)) return;
+        // stamp everything as new so the restore wins on other synced devices too
+        const now = Date.now();
+        const keep = new Set(d.entries.map(e=>e.id));
+        data.entries.forEach(e=>{ if(!keep.has(e.id)) d.entries.push({...e, deleted:true, updated:now}); });
+        d.entries.forEach(e=> e.updated = now);
+        d.activitiesUpdated = now; d.settings.updated = now;
         data = d; save(); renderAll(); toast("Restored");
       }catch(e){ toast("Not a valid backup file"); }
       ev.target.value = "";
@@ -453,25 +881,204 @@
     r.readAsText(f);
   });
   $("wipeBtn").addEventListener("click", ()=>{
-    if(!data.entries.length){ toast("Nothing to delete"); return; }
-    if(confirm("Delete ALL logged entries? Activities are kept.") && confirm("Are you sure? This can't be undone.")){
-      data.entries = []; save(); renderAll(); toast("All entries deleted");
+    if(!live().length){ toast("Nothing to delete"); return; }
+    if(confirm("Delete ALL logged entries? Activities are kept." + (syncCfg ? " This also clears them on your other synced devices." : ""))
+       && confirm("Are you sure? This can't be undone.")){
+      const now = Date.now();
+      data.entries.forEach(e=>{ if(!e.deleted){ e.deleted = true; e.updated = now; } });
+      save(); renderAll(); toast("All entries deleted");
     }
   });
 
-  // ---------- Navigation ----------
-  document.querySelectorAll("nav button").forEach(b=>{
-    b.addEventListener("click", ()=>{
-      document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active", x===b));
-      document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active", v.id==="view-"+b.dataset.view));
-      if(b.dataset.view==="stats") renderStats();
-      window.scrollTo(0,0);
+  // ================= GitHub sync =================
+  let syncCfg = null;
+  try{ syncCfg = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); }catch(e){}
+  let syncState = { busy:false, again:false, timer:null, last:null, error:null };
+  const FILE = "activity-log.json";
+
+  function mergeData(local, remote){
+    const out = { version:2 };
+    const byId = new Map();
+    remote.entries.forEach(e=>byId.set(e.id, e));
+    local.entries.forEach(e=>{ const r = byId.get(e.id); if(!r || (e.updated||0) > (r.updated||0)) byId.set(e.id, e); });
+    out.entries = [...byId.values()].sort((a,b)=> a.id < b.id ? -1 : 1).map(e=>({...e}));
+    const actSrc = (local.activitiesUpdated||0) > (remote.activitiesUpdated||0) ? local : remote;
+    out.activities = actSrc.activities.map(a=>({...a})); out.activitiesUpdated = actSrc.activitiesUpdated || 0;
+    const setSrc = (local.settings.updated||0) > (remote.settings.updated||0) ? local : remote;
+    out.settings = {...setSrc.settings};
+    // never orphan entries: keep any activity still used by a live entry
+    out.entries.filter(e=>!e.deleted).forEach(e=>{
+      if(!out.activities.some(a=>a.name===e.activity)){
+        const old = local.activities.concat(remote.activities).find(a=>a.name===e.activity);
+        out.activities.push(old ? {...old} : (e.on ? {name:e.activity,type:"timed",kwhPerDay:e.kwhPerDay||AGA_KWH} : {name:e.activity,type:"date"}));
+      }
     });
+    return out;
+  }
+  const canon = d => JSON.stringify({a:d.activities, au:d.activitiesUpdated, s:d.settings,
+                                     e:d.entries.slice().sort((x,y)=> x.id < y.id ? -1 : 1)});
+
+  function b64encode(str){ const bytes = new TextEncoder().encode(str); let bin = ""; bytes.forEach(b=>bin+=String.fromCharCode(b)); return btoa(bin); }
+  function b64decode(b64){ const bin = atob(b64.replace(/\s/g,"")); const bytes = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+
+  function ghHeaders(cfg){ return { "Authorization":"Bearer "+cfg.token, "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28" }; }
+  function fileUrl(cfg){ return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${FILE}`; }
+  class SyncError extends Error{ constructor(kind,msg){ super(msg); this.kind = kind; } }
+
+  async function ghCheckRepo(cfg){
+    let res;
+    try{ res = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, {headers:ghHeaders(cfg), cache:"no-store"}); }
+    catch(e){ throw new SyncError("offline","No connection"); }
+    if(res.status===401) throw new SyncError("token","Token not accepted");
+    if(res.status===404 || res.status===403) throw new SyncError("repo",`Can't reach ${cfg.owner}/${cfg.repo}. Check the repo name and that the token is allowed to use it.`);
+    if(!res.ok) throw new SyncError("other","GitHub error "+res.status);
+  }
+  async function ghGet(cfg){
+    let res;
+    try{ res = await fetch(fileUrl(cfg) + "?t=" + Date.now(), {headers:ghHeaders(cfg), cache:"no-store"}); }
+    catch(e){ throw new SyncError("offline","No connection"); }
+    if(res.status===404) return {sha:null, data:null};
+    if(res.status===401) throw new SyncError("token","Token not accepted");
+    if(res.status===403) throw new SyncError("token","Token not allowed – check it has Contents: Read and write");
+    if(!res.ok) throw new SyncError("other","GitHub error "+res.status);
+    const j = await res.json();
+    let d = null;
+    try{ d = normalise(JSON.parse(b64decode(j.content)), false); }catch(e){}
+    if(!d) throw new SyncError("other","The file in GitHub isn't a valid Activity Log file");
+    return {sha:j.sha, data:d};
+  }
+  async function ghPut(cfg, obj, sha){
+    const body = { message: `${cfg.device || "Device"}: update log`, content: b64encode(JSON.stringify(obj, null, 1)) };
+    if(sha) body.sha = sha;
+    let res;
+    try{ res = await fetch(fileUrl(cfg), {method:"PUT", headers:{...ghHeaders(cfg),"Content-Type":"application/json"}, body:JSON.stringify(body)}); }
+    catch(e){ throw new SyncError("offline","No connection"); }
+    if(res.status===409 || res.status===422) throw new SyncError("conflict","Changed elsewhere");
+    if(res.status===401) throw new SyncError("token","Token not accepted");
+    if(res.status===403 || res.status===404) throw new SyncError("token","Token can't write to the repo – it needs Contents: Read and write");
+    if(!res.ok) throw new SyncError("other","GitHub error "+res.status);
+  }
+
+  async function syncNow(quiet){
+    if(!syncCfg) return;
+    if(syncState.busy){ syncState.again = true; return; }
+    syncState.busy = true; setChip();
+    try{
+      for(let attempt=0; ; attempt++){
+        const {sha, data:remote} = await ghGet(syncCfg);
+        const merged = remote ? mergeData(data, remote) : mergeData(data, data);
+        if(!remote || canon(remote) !== canon(merged)){
+          try{ await ghPut(syncCfg, merged, sha); }
+          catch(e){ if(e.kind==="conflict" && attempt < 3) continue; throw e; }
+        }
+        data = mergeData(data, merged);   // keeps anything changed on this device while syncing
+        persist();
+        break;
+      }
+      syncState.last = new Date(); syncState.error = null;
+      localStorage.removeItem(SYNC_KEY+".pending");
+      renderAll();
+      if(!quiet) toast("Synced");
+    }catch(e){
+      syncState.error = e;
+      if(e.kind==="token") toast(e.message);
+    }finally{
+      syncState.busy = false; setChip(); renderSyncCard();
+      if(syncState.again){ syncState.again = false; syncNow(true); }
+    }
+  }
+  function scheduleSync(){
+    if(!syncCfg) return;
+    localStorage.setItem(SYNC_KEY+".pending","1");
+    clearTimeout(syncState.timer);
+    syncState.timer = setTimeout(()=>syncNow(true), 700);
+  }
+  function setChip(){
+    const c = $("syncChip");
+    c.classList.remove("err");
+    if(!syncCfg){ c.textContent = "Not synced"; return; }
+    if(syncState.busy){ c.textContent = "Syncing…"; return; }
+    if(syncState.error){
+      c.classList.add("err");
+      c.textContent = syncState.error.kind==="offline" ? "Offline" : syncState.error.kind==="token" ? "⚠ Token" : "⚠ Sync";
+      return;
+    }
+    c.textContent = syncState.last ? "✓ Synced" : "Sync";
+  }
+  function renderSyncCard(){
+    $("syncConnected").classList.toggle("hidden", !syncCfg);
+    $("syncForm").classList.toggle("hidden", !!syncCfg);
+    if(syncCfg){
+      const t = syncState.last ? syncState.last.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}) : "not yet";
+      const err = syncState.error ? `<br><b style="color:var(--warn)">${esc(syncState.error.message)}</b>` : "";
+      $("syncInfo").innerHTML = `<span class="ok-text">Connected</span> as <b>${esc(syncCfg.device)}</b> to ${esc(syncCfg.owner)}/${esc(syncCfg.repo)}.<br>Last synced: ${t}.${err}`;
+    }
+    setChip();
+  }
+
+  $("syncChip").addEventListener("click", ()=>{
+    if(syncCfg && !syncState.error){ syncNow(false); return; }
+    showView("settings"); $("syncCard").scrollIntoView({behavior:"smooth"});
+  });
+  $("syncNowBtn").addEventListener("click", ()=>syncNow(false));
+  $("disconnectBtn").addEventListener("click", ()=>{
+    if(!confirm("Disconnect this device from GitHub? The log stays on this device; it just stops syncing.")) return;
+    syncCfg = null; localStorage.removeItem(SYNC_KEY); syncState.error = null; syncState.last = null;
+    renderSyncCard(); toast("Disconnected");
+  });
+  $("connectBtn").addEventListener("click", async ()=>{
+    const cfg = { device: $("sDevice").value.trim() || "Device", owner: $("sOwner").value.trim(),
+                  repo: $("sRepo").value.trim(), token: $("sToken").value.trim() };
+    if(!cfg.owner || !cfg.repo || !cfg.token){ toast("Fill in account, repo and token"); return; }
+    const btn = $("connectBtn"); btn.disabled = true; btn.textContent = "Connecting…";
+    try{
+      await ghCheckRepo(cfg);
+      const {data:remote} = await ghGet(cfg);
+      if(remote){
+        const remoteN = remote.entries.filter(e=>!e.deleted).length, localN = live().length;
+        if(remoteN && localN){
+          const choice = await modal("Log found in GitHub",
+            `GitHub already has ${plural(remoteN,"entry","entries")}; this device has ${plural(localN,"entry","entries")}.\nWhich should be used?`,
+            [{label:"Combine both (recommended)", value:"merge"},
+             {label:"Use the log from GitHub", value:"remote", cls:"secondary"},
+             {label:"Cancel", value:"cancel", cls:"secondary"}]);
+          if(choice==="cancel") return;
+          if(choice==="remote") data = remote;
+        } else if(remoteN && !localN){
+          data = remote;      // fresh device: just take GitHub's log
+        }
+      }
+      persist();
+      syncCfg = cfg; localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+      $("sToken").value = "";
+      await syncNow(true);
+      if(!syncState.error) toast("Connected – syncing is on");
+      renderAll();
+    }catch(e){
+      toast(e.message || "Couldn't connect");
+    }finally{
+      btn.disabled = false; btn.textContent = "Connect";
+    }
   });
 
-  renderAll();
+  // ================= Navigation =================
+  function showView(v){
+    document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active", x.dataset.view===v));
+    document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active", s.id==="view-"+v));
+    if(v==="stats") renderStats();
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll("nav button").forEach(b=> b.addEventListener("click", ()=>showView(b.dataset.view)));
 
-  // ---------- Offline support ----------
+  $("fDate").value = todayISO();
+  renderAll();
+  // keep running costs ticking
+  setInterval(()=>{ renderRunning(); renderQuick(); if(!$("timedBlock").classList.contains("hidden")) updatePreview(); }, 60000);
+  // sync on open and whenever the app comes back to the front
+  if(syncCfg) syncNow(true);
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ renderAll(); if(syncCfg) syncNow(true); } });
+  window.addEventListener("online", ()=>{ if(syncCfg) syncNow(true); });
+
   if("serviceWorker" in navigator){
     window.addEventListener("load", ()=> navigator.serviceWorker.register("sw.js").catch(()=>{}));
   }
