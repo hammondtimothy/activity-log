@@ -109,7 +109,11 @@
   .boost-row label{margin:0 0 2px}
   .boost-row input{padding:8px;font-size:14px;min-height:40px}
   .still-on{padding:9px 8px;border-radius:10px;background:rgba(232,96,63,.12);font-size:14px;min-height:40px;color:var(--heat);font-weight:600}
-  .boost-actions{text-align:right;margin-top:2px}
+  .boost-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+  .boost-actions .link-btn{margin-left:auto}
+  .boost-lines{margin-top:6px;font-size:13px;border-top:1px solid var(--line)}
+  .boost-lines div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .boost-lines div span:last-child{white-space:nowrap}
   .link-btn{background:transparent;color:var(--accent);padding:4px 0;font-size:13px}
 </style>
 </head>
@@ -260,7 +264,7 @@
     <div class="card">
       <button class="btn danger" id="wipeBtn" style="margin-top:0">Delete all entries</button>
     </div>
-    <p class="small" style="text-align:center">Activity Log v2.3</p>
+    <p class="small" style="text-align:center">Activity Log v2.4</p>
   </section>
 </main>
 
@@ -427,9 +431,32 @@
     const end = nowStr || nowLocal();
     const windows = bs.map(b=>[b.start, b.end || end]).filter(w=>w[1] > w[0]);
     if(!windows.length) return 0;
+    return simCached(windows);
+  }
+  function simCached(windows){
     const key = JSON.stringify([windows, data.settings.boostModel]);
     if(!boostCache.has(key)){ if(boostCache.size > 300) boostCache.clear(); boostCache.set(key, simulateBoosts(windows)); }
     return boostCache.get(key);
+  }
+  // Each boost's share: cost it on its own, then scale so the boosts add up to the period's total
+  function boostBreakdown(e, nowStr){
+    const end = nowStr || nowLocal();
+    const bs = liveBoosts(e).slice().sort((a,b)=>a.start.localeCompare(b.start));
+    const solo = bs.map(b=>{ const w = [b.start, b.end || end]; return w[1] > w[0] ? simCached([w]) : 0; });
+    const sum = solo.reduce((t,x)=>t+x,0), total = boostKwh(e, nowStr);
+    return bs.map((b,i)=>{
+      const kwh = sum ? total*solo[i]/sum : 0;
+      return { b, running: !b.end, hours: Math.max(0,(parseLocal(b.end||end)-parseLocal(b.start))/3600000), kwh, cost: kwh*(e.price||0) };
+    });
+  }
+  function boostWhen(b){
+    const s = fmtDT(b.start);
+    if(!b.end) return s + " – now";
+    return b.end.slice(0,10)===b.start.slice(0,10) ? s + "–" + b.end.slice(11) : s + " – " + fmtDT(b.end);
+  }
+  function boostLines(e, nowStr){
+    const rows = boostBreakdown(e, nowStr);
+    return rows.length ? `<div class="boost-lines">${rows.map(r=>`<div><span>${boostWhen(r.b)} · ${fmtDur(r.hours/24)}</span><span>+${round1(r.kwh)} kWh · <b>+${gbp(r.cost)}</b>${r.running?" so far":""}</span></div>`).join("")}</div>` : "";
   }
   // share of a period's boost kWh falling inside [start,end) – split by boost hours
   function boostKwhIn(e, start, end){
@@ -530,7 +557,7 @@
           ? `<div class="boost-on"><b>Boost on</b> since ${fmtDT(rb.start)} · ${fmtDur((parseLocal(nowStr)-parseLocal(rb.start))/DAY)}</div>
              <button class="btn boost" data-endboost="${e.id}">End boost</button>`
           : `<button class="btn secondary boost-btn" data-boost="${e.id}">Boost now</button>`;
-        if(nb) boostHtml = `<div class="small" style="margin-top:6px">${plural(nb,"boost")} this period · ${round1(boostHours(e,nowStr))} h · +${round1(bk)} kWh · +${gbp(bk*e.price)}</div>` + boostHtml;
+        if(nb) boostHtml = `<div class="small" style="margin-top:6px">${plural(nb,"boost")} this period · ${round1(boostHours(e,nowStr))} h · +${round1(bk)} kWh · +${gbp(bk*e.price)}</div>` + boostLines(e,nowStr) + boostHtml;
       }
       return `
       <div class="card running">
@@ -571,7 +598,7 @@
       if(e.on){
         when = `<div class="small">On ${fmtDT(e.on)} → ${e.off ? "Off "+fmtDT(e.off) : '<b style="color:var(--heat)">still on</b>'}</div>
                 <div class="small">${fmtDur(periodDays(e,nowStr))} · ${round1(periodKwh(e,nowStr))} kWh · <b>${gbp(periodCost(e,nowStr))}</b>${e.off?"":" so far"}</div>
-                ${liveBoosts(e).length ? `<div class="small">incl. ${plural(liveBoosts(e).length,"boost")} · ${round1(boostHours(e,nowStr))} h · +${round1(boostKwh(e,nowStr))} kWh · +${gbp(boostKwh(e,nowStr)*e.price)}</div>` : ""}`;
+                ${liveBoosts(e).length ? `<div class="small">incl. ${plural(liveBoosts(e).length,"boost")} · ${round1(boostHours(e,nowStr))} h · +${round1(boostKwh(e,nowStr))} kWh · +${gbp(boostKwh(e,nowStr)*e.price)}</div>${boostLines(e,nowStr)}` : ""}`;
       } else when = `<div class="small">${fmtDate(e.date)}</div>`;
       return `<div class="list-item">
         <div class="li-main">
@@ -728,7 +755,7 @@
             : `<div class="still-on">Still boosting</div>`}</div>
         <button class="icon-btn" type="button" data-bdel="${i}" aria-label="Remove boost">✕</button>
       </div>
-      <div class="boost-actions">${b.end
+      <div class="boost-actions"><span class="small" data-bcost="${b.id}"></span>${b.end
         ? (!$("fOff").value ? `<button class="link-btn" type="button" data-bstill="${i}">Make it still boosting (no end)</button>` : "")
         : `<button class="link-btn" type="button" data-bendnow="${i}">Set an end time</button>`}</div>`).join("") : '<div class="small">None</div>';
   }
@@ -793,6 +820,9 @@
     const [bs, err] = checkBoosts(on, off);
     const e = {on, off, kwhPerDay:kwh, price, boosts: bs || []};
     const bk = boostKwh(e);
+    document.querySelectorAll("[data-bcost]").forEach(el=>el.textContent="");
+    if(bs) boostBreakdown(e).forEach(r=>{ const el = document.querySelector(`[data-bcost="${r.b.id}"]`);
+      if(el) el.textContent = `${fmtDur(r.hours/24)} · +${round1(r.kwh)} kWh · +${gbp(r.cost)}${r.running?" so far":""}`; });
     $("costPreview").innerHTML = `${off ? "" : "So far: "}<b>${fmtDur(periodDays(e))}</b> · ${round1(periodKwh(e))} kWh · <b>${gbp(periodCost(e))}</b>
       ${bk ? `<div class="small" style="margin-top:3px">includes boosts: ${round1(boostHours(e))} h · +${round1(bk)} kWh · +${gbp(bk*price)}</div>` : ""}
       ${err ? `<div style="color:var(--danger);margin-top:3px">${esc(err)}</div>` : ""}
@@ -1045,16 +1075,16 @@
     sortedEntries().reverse().forEach(e=> lRows.push([xlSerial(e.date), e.activity, e.comment || ""]));
     // Periods (on/off)
     const pRows = [["Activity","Turned on","Turned off","Days on","kWh per day","Base kWh","Boosts","Boost hours","Boost kWh","Total kWh","£ per kWh","Base cost","Boost cost","Total cost","Status","Comment"]];
-    const bRows = [["Activity","Period turned on","Boost start","Boost end","Hours","Status"]];
+    const bRows = [["Activity","Period turned on","Boost start","Boost end","Hours","Extra kWh","£ per kWh","Extra cost","Status"]];
     live().filter(e=>e.on).sort((a,b)=>a.on.localeCompare(b.on)).forEach(e=>{
       const bk = boostKwh(e,nowStr);
       pRows.push([e.activity, xlSerial(e.on), e.off ? xlSerial(e.off) : "", round2(periodDays(e,nowStr)),
         e.kwhPerDay, round1(baseKwh(e,nowStr)), liveBoosts(e).length, round2(boostHours(e,nowStr)), round2(bk),
         round1(periodKwh(e,nowStr)), e.price, round2(baseKwh(e,nowStr)*e.price), round2(bk*e.price), round2(periodCost(e,nowStr)),
         e.off ? "Finished" : "Running (to export time)", e.comment || ""]);
-      liveBoosts(e).slice().sort((a,b)=>a.start.localeCompare(b.start)).forEach(b=>{
-        bRows.push([e.activity, xlSerial(e.on), xlSerial(b.start), b.end ? xlSerial(b.end) : "",
-          round2((parseLocal(b.end||nowStr)-parseLocal(b.start))/3600000), b.end ? "Finished" : "Running (to export time)"]);
+      boostBreakdown(e, nowStr).forEach(r=>{
+        bRows.push([e.activity, xlSerial(e.on), xlSerial(r.b.start), r.b.end ? xlSerial(r.b.end) : "",
+          round2(r.hours), round2(r.kwh), e.price, round2(r.cost), r.b.end ? "Finished" : "Running (to export time)"]);
       });
     });
     // By month
@@ -1088,7 +1118,7 @@
       XLSX.utils.book_append_sheet(wb, sheet(pRows, [16,17,17,9,12,10,8,12,10,10,10,10,11,11,22,40],
         {1:DT,2:DT,3:N2,4:N1,5:N1,7:N2,8:N2,9:N1,10:P4,11:GBP,12:GBP,13:GBP}), "Aga periods");
     if(bRows.length > 1)
-      XLSX.utils.book_append_sheet(wb, sheet(bRows, [16,17,17,17,8,22], {1:DT,2:DT,3:DT,4:N2}), "Boosts");
+      XLSX.utils.book_append_sheet(wb, sheet(bRows, [16,17,17,17,8,10,10,11,22], {1:DT,2:DT,3:DT,4:N2,5:N2,6:P4,7:GBP}), "Boosts");
     if(mRows.length > 1){
       const fm = {}; mHead.forEach((h,i)=>{ if(/ cost$/.test(h)) fm[i]=GBP; else if(/ days on$/.test(h)) fm[i]=N2; });
       XLSX.utils.book_append_sheet(wb, sheet(mRows, mHead.map(h=>Math.max(10,h.length+2)), fm), "By month");
