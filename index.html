@@ -108,6 +108,9 @@
   .boost-row{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end;margin-top:6px}
   .boost-row label{margin:0 0 2px}
   .boost-row input{padding:8px;font-size:14px;min-height:40px}
+  .still-on{padding:9px 8px;border-radius:10px;background:rgba(232,96,63,.12);font-size:14px;min-height:40px;color:var(--heat);font-weight:600}
+  .boost-actions{text-align:right;margin-top:2px}
+  .link-btn{background:transparent;color:var(--accent);padding:4px 0;font-size:13px}
 </style>
 </head>
 <body>
@@ -256,7 +259,7 @@
     <div class="card">
       <button class="btn danger" id="wipeBtn" style="margin-top:0">Delete all entries</button>
     </div>
-    <p class="small" style="text-align:center">Activity Log v2.1</p>
+    <p class="small" style="text-align:center">Activity Log v2.2</p>
   </section>
 </main>
 
@@ -717,24 +720,42 @@
     $("boostList").innerHTML = formBoosts.length ? formBoosts.map((b,i)=>`
       <div class="boost-row">
         <div><label class="small">Boost ${i+1} start</label><input type="datetime-local" data-bi="${i}" data-bf="start" value="${b.start||""}"></div>
-        <div><label class="small">End <span class="small">(blank = still on)</span></label><input type="datetime-local" data-bi="${i}" data-bf="end" value="${b.end||""}"></div>
+        <div><label class="small">End</label>${b.end
+            ? `<input type="datetime-local" data-bi="${i}" data-bf="end" value="${b.end}">`
+            : `<div class="still-on">Still boosting</div>`}</div>
         <button class="icon-btn" type="button" data-bdel="${i}" aria-label="Remove boost">✕</button>
-      </div>`).join("") : '<div class="small">None</div>';
+      </div>
+      <div class="boost-actions">${b.end
+        ? (!$("fOff").value ? `<button class="link-btn" type="button" data-bstill="${i}">Make it still boosting (no end)</button>` : "")
+        : `<button class="link-btn" type="button" data-bendnow="${i}">Set an end time</button>`}</div>`).join("") : '<div class="small">None</div>';
   }
   $("boostList").addEventListener("input", ev=>{
     const el = ev.target.closest("[data-bi]"); if(!el) return;
     formBoosts[+el.dataset.bi][el.dataset.bf] = el.value; updatePreview();
   });
   $("boostList").addEventListener("click", ev=>{
-    const d = ev.target.closest("[data-bdel]"); if(!d) return;
-    formBoosts.splice(+d.dataset.bdel,1); renderBoostRows(); updatePreview();
-  });
-  $("addBoostBtn").addEventListener("click", ()=>{
-    const last = formBoosts[formBoosts.length-1];
-    const day = (last && (last.end||last.start)) || $("fOff").value || nowLocal();
-    formBoosts.push({id:uid(), start: day.slice(0,10)+"T18:30", end: day.slice(0,10)+"T21:30"});
+    const d = ev.target.closest("[data-bdel]"), st = ev.target.closest("[data-bstill]"), en = ev.target.closest("[data-bendnow]");
+    if(d) formBoosts.splice(+d.dataset.bdel,1);
+    else if(st) formBoosts[+st.dataset.bstill].end = "";
+    else if(en){ const b = formBoosts[+en.dataset.bendnow]; const n = nowLocal(); b.end = n > b.start ? n : b.start; }
+    else return;
     renderBoostRows(); updatePreview();
   });
+  $("addBoostBtn").addEventListener("click", ()=>{
+    const running = !$("fOff").value, anyOpen = formBoosts.some(b=>b.start && !b.end);
+    if(running && !anyOpen){
+      // Aga still on: start an hour ago, no end yet – just adjust the start time
+      const t = new Date(Date.now()-3600e3);
+      const start = t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate())+"T"+pad(t.getHours())+":00";
+      formBoosts.push({id:uid(), start: start < $("fOn").value ? $("fOn").value : start, end:""});
+    } else {
+      const last = formBoosts[formBoosts.length-1];
+      const day = (last && (last.end||last.start)) || $("fOff").value || nowLocal();
+      formBoosts.push({id:uid(), start: day.slice(0,10)+"T18:30", end: day.slice(0,10)+"T21:30"});
+    }
+    renderBoostRows(); updatePreview();
+  });
+  $("fOff").addEventListener("change", renderBoostRows);
   function checkBoosts(on, off){
     const bs = formBoosts.filter(b=>b.start).map(b=>({...b})).sort((a,b)=>a.start.localeCompare(b.start));
     for(let i=0;i<bs.length;i++){
