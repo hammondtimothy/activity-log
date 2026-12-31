@@ -264,7 +264,7 @@
     <div class="card">
       <button class="btn danger" id="wipeBtn" style="margin-top:0">Delete all entries</button>
     </div>
-    <p class="small" style="text-align:center">Activity Log v2.4</p>
+    <p class="small" style="text-align:center">Activity Log v2.5</p>
   </section>
 </main>
 
@@ -956,7 +956,7 @@
     renderAll(); toast("Added " + name);
   });
 
-  $("actList").addEventListener("click", ev=>{
+  $("actList").addEventListener("click", async ev=>{
     const up = ev.target.closest("[data-up]"), rn = ev.target.closest("[data-rename]"),
           rm = ev.target.closest("[data-remove]"), kw = ev.target.closest("[data-kwh]");
     const now = Date.now();
@@ -966,12 +966,28 @@
       touchActivities(); save(); renderAll();
     } else if(kw){
       const a = data.activities[+kw.dataset.kwh];
-      const v = prompt(`kWh used per day by ${a.name} (applies to new periods and any running now)`, a.kwhPerDay);
+      const v = prompt(`kWh used per day by ${a.name}`, a.kwhPerDay);
       if(v===null) return;
       const k = parseFloat(v); if(!(k > 0)){ toast("Not a valid number"); return; }
-      a.kwhPerDay = k; touchActivities();
-      live().forEach(e=>{ if(e.activity===a.name && e.on && !e.off){ e.kwhPerDay = k; e.updated = now; } });
-      save(); renderAll(); toast("Updated");
+      // Each period keeps its own kWh/day (and price). Finished periods only change if asked.
+      const past = live().filter(e=>e.activity===a.name && e.on && e.off && e.kwhPerDay !== k);
+      let scope = "now";
+      if(past.length){
+        scope = await modal(`Apply ${k} kWh/day to past ${a.name} periods?`,
+          `${plural(past.length,"finished period")} ${past.length===1?"uses":"use"} a different figure (${[...new Set(past.map(e=>e.kwhPerDay))].join(", ")} kWh/day).\nChoose "All periods" if the old figure was wrong. Prices stay as they were.`,
+          [{label:"All periods, past and present", value:"all"},
+           {label:"Only from now on", value:"now", cls:"secondary"},
+           {label:"Cancel", value:"cancel", cls:"secondary"}]);
+        if(scope==="cancel") return;
+      }
+      if(a.kwhPerDay !== k){ a.kwhPerDay = k; touchActivities(); }
+      let n = 0;
+      live().forEach(e=>{
+        if(e.activity!==a.name || !e.on || e.kwhPerDay===k) return;
+        if(!e.off || scope==="all"){ e.kwhPerDay = k; e.updated = now; n++; }
+      });
+      save(); renderAll();
+      toast(scope==="all" && past.length ? `Updated – ${plural(past.length,"past period")} recalculated` : "Updated");
     } else if(rn){
       const i = +rn.dataset.rename, old = data.activities[i].name;
       const nn = prompt("Rename activity", old); if(!nn || !nn.trim() || nn.trim()===old) return;
